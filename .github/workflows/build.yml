@@ -1,0 +1,43 @@
+
+name: Build T03 SmartLight APKs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Extract and build
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          test -n "$ZIP_FILE"
+          mkdir unpack
+          unzip -q "$ZIP_FILE" -d unpack
+          SETTINGS=$(find unpack -name settings.gradle.kts -print -quit)
+          test -n "$SETTINGS"
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          cd "$PROJECT_DIR"
+          gradle :phone:assembleDebug :car:assembleDebug
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: T03SmartLight-APKs
+          path: |
+            unpack/**/phone/build/outputs/apk/debug/*.apk
+            unpack/**/car/build/outputs/apk/debug/*.apk
